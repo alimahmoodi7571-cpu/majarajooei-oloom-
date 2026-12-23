@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ماجراجویی در دنیای علوم</title>
+<style>
+:root{--navy:#173b68;--blue:#2878c8;--gold:#ffca55;--cream:#fffaf0;--green:#249b69;--red:#d94d58}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Tahoma,Arial,sans-serif;background:linear-gradient(135deg,#dff4ff,#f8f0ff);color:#183453;display:flex;align-items:center;justify-content:center;padding:18px}
+.app{width:min(760px,100%);background:#fff;border-radius:28px;box-shadow:0 18px 55px #234a7028;overflow:hidden}
+header{background:linear-gradient(120deg,#14528e,#258ed0);color:white;text-align:center;padding:25px 18px}
+header .emoji{font-size:42px}
+h1{font-size:clamp(23px,5vw,34px);margin:8px 0}
+header p{margin:5px 0 0;color:#e4f5ff}
+main{padding:24px}
+.stats{display:flex;gap:12px;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap}
+.stat{background:#edf6ff;border-radius:14px;padding:10px 15px;font-weight:bold}
+.progress{height:10px;background:#e8eef5;border-radius:20px;overflow:hidden;margin:12px 0 22px}
+.bar{height:100%;width:0;background:linear-gradient(90deg,#35bd8a,#a6d94d);transition:width .3s}
+.question{font-size:clamp(19px,4vw,25px);font-weight:bold;line-height:1.8;margin:15px 0 20px}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.answer{border:2px solid #dce9f5;background:#f8fbff;border-radius:16px;padding:15px 12px;font:inherit;font-size:17px;color:#183453;cursor:pointer;min-height:64px;transition:.18s}
+.answer:hover:not(:disabled){border-color:#3188ce;background:#eef8ff;transform:translateY(-2px)}
+.answer:disabled{cursor:default}
+.answer.correct{background:#e5f8ef;border-color:#32a875;color:#176744}
+.answer.wrong{background:#fff0f0;border-color:#e36a73;color:#a52e38}
+.feedback{min-height:34px;margin:17px 0 8px;font-weight:bold;text-align:center;font-size:17px}
+.actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.primary{border:0;border-radius:15px;padding:13px 27px;background:#ffbd3e;color:#543500;font:inherit;font-weight:bold;font-size:17px;cursor:pointer;box-shadow:0 5px 0 #e39b21}
+.primary:active{transform:translateY(3px);box-shadow:0 2px 0 #e39b21}
+.secondary{border:0;border-radius:15px;padding:12px 20px;background:#eaf3fb;color:#22527f;font:inherit;cursor:pointer}
+.center{text-align:center;padding:22px 8px}
+.big{font-size:64px}
+.result{font-size:26px;font-weight:bold;margin:10px}
+.small{color:#61758a;line-height:1.9}
+footer{text-align:center;padding:0 15px 20px;color:#8292a2;font-size:12px}
+@media(max-width:520px){.answers{grid-template-columns:1fr}main{padding:18px}.answer{min-height:55px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div class="emoji">🔬🌍🧪</div>
+ <h1>ماجراجویی در دنیای علوم</h1>
+ <p>یاد بگیر، فکر کن و دانشمند کوچک باش!</p>
+</header>
+<main id="game">
+ <div class="stats">
+  <div class="stat">⭐ امتیاز: <span id="score">۰</span></div>
+  <div class="stat">🧩 سؤال: <span id="number">۱</span> از ۱۰</div>
+ </div>
+ <div class="progress"><div class="bar" id="bar"></div></div>
+ <div class="question" id="question"></div>
+ <div class="answers" id="answers"></div>
+ <div class="feedback" id="feedback" aria-live="polite"></div>
+ <div class="actions"><button class="primary" id="next" hidden>سؤال بعدی ←</button><button class="secondary" id="sound">🔊 صدا روشن</button></div>
+</main>
+<footer>بازی آموزشی علوم • موفق باشی دانشمند کوچک! 🌱</footer>
+</div>
+<script>
+const questions=[
+ {q:"کدام سیاره به «سیاره سرخ» معروف است؟",a:["زمین","مریخ","زهره","مشتری"],c:1,e:"مریخ به دلیل رنگ سرخ سطحش، سیاره سرخ نامیده می‌شود."},
+ {q:"گیاهان برای ساخت غذای خود بیشتر به چه چیزی نیاز دارند؟",a:["نور خورشید","صدای بلند","شن و ماسه","تاریکی"],c:0,e:"گیاهان با کمک نور خورشید، آب و دی‌اکسید کربن غذای خود را می‌سازند."},
+ {q:"کدام اندام بدن خون را پمپ می‌کند؟",a:["معده","ریه","قلب","مغز"],c:2,e:"قلب با تپیدن، خون را در سراسر بدن به گردش درمی‌آورد."},
+ {q:"آب در دمای معمولی در کدام حالت است؟",a:["جامد","مایع","گاز","پودر"],c:1,e:"آب در دمای معمولی مایع است؛ یخ جامد و بخار آب گاز است."},
+ {q:"کدام جانور پستاندار است؟",a:["قورباغه","کبوتر","کوسه","دلفین"],c:3,e:"دلفین پستاندار است و برای تنفس هوا به سطح آب می‌آید."},
+ {q:"کدام نیرو باعث افتادن سیب از درخت می‌شود؟",a:["مغناطیس","گرانش","الکتریسیته","اصطکاک"],c:1,e:"نیروی گرانش اجسام را به سوی زمین می‌کشد."},
+ {q:"کدام بخش گیاه معمولاً آب را از خاک جذب می‌کند؟",a:["گلبرگ","ریشه","میوه","ساقه"],c:1,e:"ریشه آب و مواد معدنی را از خاک جذب می‌کند."},
+ {q:"منبع اصلی انرژی و نور زمین چیست؟",a:["ماه","ستاره قطبی","خورشید","ابرها"],c:2,e:"خورشید منبع اصلی نور و گرمای زمین است."},
+ {q:"کدام ماده جذب آهن‌ربا می‌شود؟",a:["چوب","پلاستیک","آهن","کاغذ"],c:2,e:"آهن جذب آهن‌ربا می‌شود."},
+ {q:"کدام کار به حفظ محیط زیست کمک می‌کند؟",a:["ریختن زباله در رودخانه","قطع بی‌رویه درختان","بازیافت کاغذ","روشن گذاشتن چراغ‌ها"],c:2,e:"بازیافت کاغذ به کاهش مصرف منابع طبیعی و حفظ درختان کمک می‌کند."}
+];
+let index=0,score=0,locked=false,soundOn=true;
+const fa=n=>String(n).replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[d]);
+const $=id=>document.getElementById(id);
+function tone(freq,duration=0.16,type="sine"){
+ if(!soundOn)return;
+ try{const ctx=new(window.AudioContext||window.webkitAudioContext)();const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=type;osc.frequency.value=freq;gain.gain.setValueAtTime(.12,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+duration);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+duration)}catch(e){}
+}
+function render(){
+ locked=false;$("number").textContent=fa(index+1);$("score").textContent=fa(score);
+ $("bar").style.width=(index/questions.length*100)+"%";
+ $("question").textContent=questions[index].q;$("feedback").textContent="";$("next").hidden=true;
+ $("answers").innerHTML="";
+ questions[index].a.forEach((answer,i)=>{const b=document.createElement("button");b.className="answer";b.textContent=["الف) ","ب) ","ج) ","د) "][i]+answer;b.onclick=()=>choose(i,b);$("answers").appendChild(b)});
+}
+function choose(choice,button){
+ if(locked)return;locked=true;const item=questions[index],buttons=[...$("answers").children];
+ buttons.forEach((b,i)=>{b.disabled=true;if(i===item.c)b.classList.add("correct")});
+ if(choice===item.c){score+=10;$("feedback").textContent="آفرین! پاسخ درست بود 👏 "+item.e;tone(660);setTimeout(()=>tone(880),130)}
+ else{$("feedback").textContent="اشکالی ندارد! پاسخ درست: "+item.a[item.c]+" — "+item.e;button.classList.add("wrong");tone(190,.25,"triangle")}
+ $("score").textContent=fa(score);$("next").textContent=index===questions.length-1?"دیدن نتیجه 🏆":"سؤال بعدی ←";$("next").hidden=false;
+}
+$("next").onclick=()=>{index++;if(index<questions.length)render();else finish()};
+function finish(){
+ $("bar").style.width="100%";
+ const message=score===100?"فوق‌العاده! تو یک دانشمند کوچک هستی! 🌟":score>=70?"آفرین! دانشت خیلی خوب است! 🎉":score>=40?"تلاش خوبی کردی؛ با تمرین بهتر می‌شوی! 💪":"شروع خوبی بود؛ دوباره امتحان کن! 🌱";
+ $("game").innerHTML=`<div class="center"><div class="big">🏆</div><div class="result">آفرین دانشمند کوچک!</div><p>امتیاز تو: <strong>${fa(score)} از ۱۰۰</strong></p><p>${message}</p><p class="small">به یاد داشته باش: کنجکاوی، پرسیدن و آزمایش کردن راه یادگیری علوم است.</p><button class="primary" onclick="location.reload()">🔄 بازی دوباره</button></div>`;
+}
+$("sound").onclick=()=>{soundOn=!soundOn;$("sound").textContent=soundOn?"🔊 صدا روشن":"🔇 صدا خاموش"};
+render();
+</script>
+</body>
+</html>
